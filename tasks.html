@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>My Tasks</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f7;
+      color: #1a1a1a;
+      padding: 20px;
+      user-select: none;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ─── Add Task Form ─────────────────────────────── */
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-form input {
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-form input:focus {
+      border-color: #007AFF;
+    }
+
+    .add-form input[type="text"] {
+      flex: 1;
+    }
+
+    .add-form input[type="number"] {
+      width: 70px;
+      text-align: center;
+    }
+
+    .add-btn {
+      background: #007AFF;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover {
+      background: #0056CC;
+    }
+
+    /* ─── Task List ─────────────────────────────────── */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .task-item:hover {
+      background: #f0f0f2;
+    }
+
+    .task-item.active {
+      border-color: #007AFF;
+      background: #EBF5FF;
+    }
+
+    .task-item.dragging {
+      opacity: 0.5;
+      background: #e8e8ea;
+    }
+
+    .task-item.drag-over {
+      border-top: 2px solid #007AFF;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: #ccc;
+      font-size: 16px;
+      padding: 0 2px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .task-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-item-duration {
+      font-size: 12px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-item:hover .task-actions {
+      opacity: 1;
+    }
+
+    .task-action-btn {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #666;
+      transition: all 0.15s;
+    }
+
+    .task-action-btn:hover {
+      background: #f0f0f2;
+      border-color: #bbb;
+    }
+
+    .task-action-btn.delete:hover {
+      background: #fee;
+      border-color: #e74c3c;
+      color: #e74c3c;
+    }
+
+    /* ─── Empty State ───────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #aaa;
+    }
+
+    .empty-state .icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state .text {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .empty-state .hint {
+      font-size: 12px;
+      margin-top: 6px;
+      color: #ccc;
+    }
+
+    /* ─── Edit Modal ────────────────────────────────── */
+    .edit-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edit-overlay.visible {
+      display: flex;
+    }
+
+    .edit-modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      width: 300px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .edit-modal h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .edit-modal input {
+      width: 100%;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .edit-modal input:focus {
+      border-color: #007AFF;
+    }
+
+    .edit-modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .edit-modal-actions button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #e0e0e0;
+      color: #666;
+    }
+
+    .btn-save {
+      background: #007AFF;
+      color: #fff;
+    }
+
+    .btn-save:hover {
+      background: #0056CC;
+    }
+
+    /* ─── Quick Tasks ───────────────────────────────── */
+    .quick-tasks {
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .quick-tasks-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-task-btn {
+      background: #fff;
+      border: 1.5px solid #e0e0e0;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+      white-space: nowrap;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .quick-task-btn:hover {
+      background: #EBF5FF;
+      border-color: #007AFF;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .quick-task-btn:active {
+      transform: translateY(0);
+    }
+
+    .divider {
+      height: 1px;
+      background: #e0e0e0;
+      margin: 16px 0;
+    }
+
+    /* ─── Info Bar ──────────────────────────────────── */
+    .info-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 12px;
+      color: #aaa;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h2>📋 My Tasks</h2>
+
+  <div class="quick-tasks">
+    <div class="section-label">⚡ Quick Tasks</div>
+    <div class="quick-tasks-grid">
+      <button class="quick-task-btn" onclick="useQuickTask('📧 Email', 15)">📧 Email · 15m</button>
+      <button class="quick-task-btn" onclick="useQuickTask('🧠 Deep Work', 45)">🧠 Deep Work · 45m</button>
+      <button class="quick-task-btn" onclick="useQuickTask('☕ Break', 5)">☕ Break · 5m</button>
+      <button class="quick-task-btn" onclick="useQuickTask('📝 Planning', 15)">📝 Planning · 15m</button>
+      <button class="quick-task-btn" onclick="useQuickTask('💬 Meetings', 30)">💬 Meetings · 30m</button>
+      <button class="quick-task-btn" onclick="useQuickTask('🎯 Focus Sprint', 25)">🎯 Focus · 25m</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">My Tasks</div>
+  <div class="add-form">
+    <input type="text" id="newName" placeholder="Task name..." />
+    <input type="number" id="newDuration" value="25" min="1" />
+    <button class="add-btn" onclick="addTask()">+ Add</button>
+  </div>
+
+  <div class="task-list" id="taskList">
+    <div class="empty-state">
+      <div class="icon">📝</div>
+      <div class="text">No tasks yet</div>
+      <div class="hint">Add a task above to get started</div>
+    </div>
+  </div>
+
+  <div class="info-bar">drag to reorder · click to activate · tasks are saved automatically</div>
+
+  <!-- Edit Modal -->
+  <div class="edit-overlay" id="editOverlay">
+    <div class="edit-modal">
+      <h3>Edit Task</h3>
+      <input type="text" id="editName" placeholder="Task name..." />
+      <input type="number" id="editDuration" min="1" placeholder="Minutes" />
+      <div class="edit-modal-actions">
+        <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+        <button class="btn-save" onclick="saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    let tasks = [];
+    let activeTaskId = null;
+    let editingTaskId = null;
+    let draggedIndex = null;
+
+    // ─── IPC: receive tasks from main ─────────────────────
+    ipcRenderer.on('load-tasks', (event, data) => {
+      tasks = data.tasks || [];
+      activeTaskId = data.activeTaskId || null;
+      renderTasks();
+    });
+
+    // ─── Quick Task (preset) ─────────────────────────────
+    function useQuickTask(name, duration) {
+      const task = {
+        id: 'quick-' + Date.now().toString(),
+        name,
+        duration
+      };
+
+      // Add to list and make active
+      tasks.push(task);
+      activeTaskId = task.id;
+      syncToMain();
+      renderTasks();
+    }
+
+    // ─── Add Task ─────────────────────────────────────────
+    function addTask() {
+      const nameInput = document.getElementById('newName');
+      const durationInput = document.getElementById('newDuration');
+
+      const name = nameInput.value.trim();
+      const duration = parseInt(durationInput.value) || 25;
+
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+
+      const task = {
+        id: Date.now().toString(),
+        name,
+        duration
+      };
+
+      tasks.push(task);
+      syncToMain();
+      renderTasks();
+
+      nameInput.value = '';
+      durationInput.value = '25';
+      nameInput.focus();
+    }
+
+    // ─── Delete Task ──────────────────────────────────────
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      if (activeTaskId === id) activeTaskId = null;
+      syncToMain();
+      renderTasks();
+    }
+
+    // ─── Select Task (make active) ───────────────────────
+    function selectTask(id) {
+      activeTaskId = id;
+      syncToMain();
+      renderTasks();
+    }
+
+    // ─── Edit Task ────────────────────────────────────────
+    function openEditModal(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      editingTaskId = id;
+      document.getElementById('editName').value = task.name;
+      document.getElementById('editDuration').value = task.duration;
+      document.getElementById('editOverlay').classList.add('visible');
+      document.getElementById('editName').focus();
+    }
+
+    function closeEditModal() {
+      editingTaskId = null;
+      document.getElementById('editOverlay').classList.remove('visible');
+    }
+
+    function saveEdit() {
+      const task = tasks.find(t => t.id === editingTaskId);
+      if (!task) return;
+
+      const name = document.getElementById('editName').value.trim();
+      const duration = parseInt(document.getElementById('editDuration').value) || 25;
+
+      if (!name) return;
+
+      task.name = name;
+      task.duration = duration;
+
+      closeEditModal();
+      syncToMain();
+      renderTasks();
+    }
+
+    // ─── Sync to main process ─────────────────────────────
+    function syncToMain() {
+      ipcRenderer.send('tasks-updated', { tasks, activeTaskId });
+    }
+
+    // ─── Render ───────────────────────────────────────────
+    function renderTasks() {
+      const listEl = document.getElementById('taskList');
+
+      if (tasks.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">📝</div>
+            <div class="text">No tasks yet</div>
+            <div class="hint">Add a task above to get started</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = tasks.map((task, index) => {
+        const isActive = task.id === activeTaskId;
+        return `
+          <div class="task-item ${isActive ? 'active' : ''}"
+               draggable="true"
+               data-index="${index}"
+               ondragstart="onDragStart(event, ${index})"
+               ondragover="onDragOver(event, ${index})"
+               ondragleave="onDragLeave(event)"
+               ondrop="onDrop(event, ${index})"
+               ondragend="onDragEnd(event)"
+               onclick="selectTask('${task.id}')">
+            <span class="drag-handle" title="Drag to reorder">⠿</span>
+            <div class="task-item-info">
+              <div class="task-item-name">${escapeHtml(task.name)}</div>
+              <div class="task-item-duration">${task.duration} min</div>
+            </div>
+            <div class="task-actions">
+              <button class="task-action-btn" onclick="event.stopPropagation(); openEditModal('${task.id}')" title="Edit">✏️</button>
+              <button class="task-action-btn delete" onclick="event.stopPropagation(); deleteTask('${task.id}')" title="Delete">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ─── Drag & Drop Reorder ──────────────────────────────
+    function onDragStart(e, index) {
+      draggedIndex = index;
+      e.currentTarget.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onDragOver(e, index) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (draggedIndex !== index) {
+        e.currentTarget.classList.add('drag-over');
+      }
+    }
+
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function onDrop(e, index) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+
+      if (draggedIndex === null || draggedIndex === index) return;
+
+      // Reorder
+      const [moved] = tasks.splice(draggedIndex, 1);
+      tasks.splice(index, 0, moved);
+
+      draggedIndex = null;
+      syncToMain();
+      renderTasks();
+    }
+
+    function onDragEnd(e) {
+      draggedIndex = null;
+      e.currentTarget.classList.remove('dragging');
+      // Clean up any lingering drag-over classes
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    }
+
+    // ─── Keyboard Shortcuts ───────────────────────────────
+    document.getElementById('newName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    document.getElementById('newDuration').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    document.getElementById('editName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit();
+      if (e.key === 'Escape') closeEditModal();
+    });
+
+    document.getElementById('editDuration').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveEdit();
+      if (e.key === 'Escape') closeEditModal();
+    });
+
+    // Close modal on overlay click
+    document.getElementById('editOverlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeEditModal();
+    });
+  </script>
+</body>
+</html>

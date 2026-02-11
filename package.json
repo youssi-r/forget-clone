@@ -1,0 +1,36 @@
+{
+  "name": "forget-clone",
+  "version": "1.0.0",
+  "description": "Focus timer for single-task productivity",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging",
+    "build-mac": "electron-builder --mac",
+    "build-win": "electron-builder --win",
+    "build": "electron-builder --mac --win"
+  },
+  "keywords": ["productivity", "timer", "focus", "adhd"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.focustimer.app",
+    "productName": "FocusTimer",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "timer.js"
+    ]
+  }
+}

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Focus Timer</title>
+  <style>
+    /* ─── Theme Variables ──────────────────────────────── */
+    :root {
+      --bg-start: #FFC837;
+      --bg-end: #FFB800;
+      --text: #1a1a1a;
+      --text-muted: rgba(26, 26, 26, 0.5);
+      --btn-bg: rgba(255, 255, 255, 0.3);
+      --btn-hover: rgba(255, 255, 255, 0.5);
+      --input-bg: rgba(255, 255, 255, 0.3);
+      --input-focus: rgba(255, 255, 255, 0.5);
+      --input-border: rgba(255, 255, 255, 0.8);
+      --progress-bg: rgba(0, 0, 0, 0.1);
+      --progress-fill: #fff;
+      --close-bg: rgba(0, 0, 0, 0.1);
+      --close-hover: rgba(0, 0, 0, 0.2);
+    }
+
+    [data-theme="blue"] {
+      --bg-start: #74b9ff;
+      --bg-end: #0984e3;
+      --text: #fff;
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --btn-bg: rgba(255, 255, 255, 0.2);
+      --btn-hover: rgba(255, 255, 255, 0.35);
+      --input-bg: rgba(255, 255, 255, 0.2);
+      --input-focus: rgba(255, 255, 255, 0.35);
+      --input-border: rgba(255, 255, 255, 0.6);
+      --progress-bg: rgba(255, 255, 255, 0.2);
+      --progress-fill: #fff;
+      --close-bg: rgba(255, 255, 255, 0.15);
+      --close-hover: rgba(255, 255, 255, 0.3);
+    }
+
+    [data-theme="green"] {
+      --bg-start: #00b894;
+      --bg-end: #00cec9;
+      --text: #fff;
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --btn-bg: rgba(255, 255, 255, 0.2);
+      --btn-hover: rgba(255, 255, 255, 0.35);
+      --input-bg: rgba(255, 255, 255, 0.2);
+      --input-focus: rgba(255, 255, 255, 0.35);
+      --input-border: rgba(255, 255, 255, 0.6);
+      --progress-bg: rgba(255, 255, 255, 0.2);
+      --progress-fill: #fff;
+      --close-bg: rgba(255, 255, 255, 0.15);
+      --close-hover: rgba(255, 255, 255, 0.3);
+    }
+
+    [data-theme="purple"] {
+      --bg-start: #a29bfe;
+      --bg-end: #6c5ce7;
+      --text: #fff;
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --btn-bg: rgba(255, 255, 255, 0.2);
+      --btn-hover: rgba(255, 255, 255, 0.35);
+      --input-bg: rgba(255, 255, 255, 0.2);
+      --input-focus: rgba(255, 255, 255, 0.35);
+      --input-border: rgba(255, 255, 255, 0.6);
+      --progress-bg: rgba(255, 255, 255, 0.2);
+      --progress-fill: #fff;
+      --close-bg: rgba(255, 255, 255, 0.15);
+      --close-hover: rgba(255, 255, 255, 0.3);
+    }
+
+    [data-theme="dark"] {
+      --bg-start: #2d3436;
+      --bg-end: #1a1a2e;
+      --text: #f5f6fa;
+      --text-muted: rgba(245, 246, 250, 0.5);
+      --btn-bg: rgba(255, 255, 255, 0.1);
+      --btn-hover: rgba(255, 255, 255, 0.2);
+      --input-bg: rgba(255, 255, 255, 0.1);
+      --input-focus: rgba(255, 255, 255, 0.2);
+      --input-border: rgba(255, 255, 255, 0.3);
+      --progress-bg: rgba(255, 255, 255, 0.1);
+      --progress-fill: #f5f6fa;
+      --close-bg: rgba(255, 255, 255, 0.1);
+      --close-hover: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ─── Base Styles ──────────────────────────────────── */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-app-region: drag;
+      overflow: hidden;
+    }
+
+    .container {
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    .task-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .task-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      -webkit-app-region: no-drag;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-name.placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .task-name.placeholder:hover {
+      color: var(--text);
+    }
+
+    .queue-indicator {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: none;
+    }
+
+    .queue-indicator.visible {
+      display: block;
+    }
+
+    .time-display {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--progress-bg);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--progress-fill);
+      transition: width 1s linear;
+      border-radius: 3px;
+    }
+
+    .controls {
+      -webkit-app-region: no-drag;
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    button {
+      background: var(--btn-bg);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: var(--btn-hover);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      -webkit-app-region: no-drag;
+      background: var(--close-bg);
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--text);
+      opacity: 0.6;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      opacity: 1;
+      background: var(--close-hover);
+    }
+
+    .edit-mode {
+      -webkit-app-region: no-drag;
+    }
+
+    input {
+      background: var(--input-bg);
+      border: 2px solid transparent;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      width: 100%;
+      transition: all 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      background: var(--input-focus);
+      border-color: var(--input-border);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* ─── Task Panel (inline) ──────────────────────────── */
+    .task-panel {
+      -webkit-app-region: no-drag;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .task-panel.visible {
+      display: block;
+    }
+
+    .panel-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.2);
+      margin-bottom: 10px;
+    }
+
+    .panel-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    /* Quick Tasks */
+    .quick-tasks-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .quick-task-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 10px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .quick-task-btn:hover {
+      background: rgba(255, 255, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .quick-task-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Add task row */
+    .add-task-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .add-task-row input {
+      font-size: 12px;
+      padding: 5px 8px;
+      font-weight: 500;
+    }
+
+    .add-task-row input.task-name-input {
+      flex: 1;
+    }
+
+    .add-task-row input.task-dur-input {
+      width: 50px;
+      text-align: center;
+    }
+
+    .add-task-row .add-btn {
+      background: rgba(255, 255, 255, 0.35);
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .add-task-row .add-btn:hover {
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* Task list */
+    .task-list {
+      max-height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .task-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .task-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .task-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .task-item:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .task-item.active {
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .task-item.dragging {
+      opacity: 0.4;
+    }
+
+    .task-item.drag-over {
+      border-top: 2px solid var(--text);
+      margin-top: -2px;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-item:hover .drag-handle {
+      opacity: 1;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .task-item-name {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-item-dur {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .task-item-actions {
+      display: flex;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-item:hover .task-item-actions {
+      opacity: 1;
+    }
+
+    .task-item-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 2px;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+
+    .task-item-btn:hover {
+      color: var(--text);
+      transform: none;
+    }
+
+    .task-item-btn.del:hover {
+      color: #e74c3c;
+    }
+
+    /* Inline edit */
+    .task-edit-row {
+      display: flex;
+      gap: 4px;
+      padding: 4px 6px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+
+    .task-edit-row input {
+      font-size: 12px;
+      padding: 4px 6px;
+      font-weight: 500;
+    }
+
+    .task-edit-row input.edit-name {
+      flex: 1;
+    }
+
+    .task-edit-row input.edit-dur {
+      width: 44px;
+      text-align: center;
+    }
+
+    .task-edit-row .save-edit-btn {
+      background: rgba(255, 255, 255, 0.35);
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .task-edit-row .save-edit-btn:hover {
+      background: rgba(255, 255, 255, 0.55);
+      transform: none;
+    }
+
+    .empty-tasks {
+      text-align: center;
+      padding: 12px 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* ─── Categories ───────────────────────────────────── */
+    .category-filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-filter {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid transparent;
+      padding: 3px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .cat-filter:hover {
+      background: rgba(255, 255, 255, 0.25);
+      color: var(--text);
+      transform: none;
+    }
+
+    .cat-filter.active {
+      background: rgba(255, 255, 255, 0.4);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .cat-select {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--input-bg);
+      border: 2px solid transparent;
+      padding: 5px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      width: 70px;
+      transition: all 0.2s;
+    }
+
+    .cat-select:focus {
+      outline: none;
+      background: var(--input-focus);
+      border-color: var(--input-border);
+    }
+
+    .cat-select option {
+      background: #fff;
+      color: #1a1a1a;
+    }
+
+    .cat-badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-badge.work { background: rgba(52, 152, 219, 0.3); color: var(--text); }
+    .cat-badge.personal { background: rgba(231, 76, 60, 0.3); color: var(--text); }
+    .cat-badge.learning { background: rgba(155, 89, 182, 0.3); color: var(--text); }
+    .cat-badge.exercise { background: rgba(46, 204, 113, 0.3); color: var(--text); }
+
+    /* ─── Mini Mode ────────────────────────────────────── */
+    .full-view {
+      display: block;
+    }
+
+    .mini-view {
+      display: none;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+    }
+
+    body.mini-mode .full-view {
+      display: none;
+    }
+
+    body.mini-mode .mini-view {
+      display: block;
+    }
+
+    body.mini-mode .container {
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+
+    .mini-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-task-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mini-time {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .mini-progress {
+      width: 100%;
+      height: 3px;
+      background: var(--progress-bg);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 6px 0 4px;
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      background: var(--progress-fill);
+      transition: width 1s linear;
+      border-radius: 2px;
+    }
+
+    .mini-next {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ─── Mini View ─────────────────────────────── -->
+    <div class="mini-view" onclick="expandFromMini()">
+      <div class="mini-top">
+        <span class="mini-task-name" id="miniTaskName">No task</span>
+        <span class="mini-time" id="miniTime">25:00</span>
+      </div>
+      <div class="mini-progress">
+        <div class="mini-progress-fill" id="miniProgressFill" style="width: 100%"></div>
+      </div>
+      <div class="mini-next" id="miniNext"></div>
+    </div>
+
+    <!-- ─── Full View ─────────────────────────────── -->
+    <div class="full-view">
+      <button class="close-btn" onclick="minimizeToMini()">−</button>
+    
+      <div class="task-info">
+        <div class="task-name placeholder" id="taskName" onclick="quickAddTask()">
+          + Add a task
+        </div>
+      </div>
+
+      <div class="queue-indicator" id="queueIndicator"></div>
+      <div class="time-display" id="timeDisplay">25:00</div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 100%"></div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" onclick="toggleTimer()">Start</button>
+        <button onclick="resetTimer()">Reset</button>
+        <button id="tasksBtn" onclick="toggleTaskPanel()">Tasks</button>
+      </div>
+
+      <div class="task-panel" id="taskPanel">
+      <div class="panel-divider"></div>
+
+      <div class="panel-label">⚡ Quick Tasks</div>
+      <div class="quick-tasks-grid">
+        <button class="quick-task-btn" onclick="useQuickTask('📧 Email', 15)">📧 Email · 15m</button>
+        <button class="quick-task-btn" onclick="useQuickTask('🧠 Deep Work', 45)">🧠 Deep Work · 45m</button>
+        <button class="quick-task-btn" onclick="useQuickTask('☕ Break', 5)">☕ Break · 5m</button>
+        <button class="quick-task-btn" onclick="useQuickTask('📝 Planning', 15)">📝 Planning · 15m</button>
+        <button class="quick-task-btn" onclick="useQuickTask('💬 Meetings', 30)">💬 Meetings · 30m</button>
+        <button class="quick-task-btn" onclick="useQuickTask('🎯 Focus Sprint', 25)">🎯 Focus · 25m</button>
+      </div>
+
+      <div class="panel-label">My Tasks</div>
+      <div class="category-filters" id="categoryFilters">
+        <button class="cat-filter active" onclick="filterByCategory('all')">All</button>
+        <button class="cat-filter" onclick="filterByCategory('work')">💼 Work</button>
+        <button class="cat-filter" onclick="filterByCategory('personal')">🏠 Personal</button>
+        <button class="cat-filter" onclick="filterByCategory('learning')">📚 Learning</button>
+        <button class="cat-filter" onclick="filterByCategory('exercise')">💪 Exercise</button>
+      </div>
+      <div class="add-task-row">
+        <input type="text" class="task-name-input" id="newTaskName" placeholder="Task name..." />
+        <input type="number" class="task-dur-input" id="newTaskDuration" placeholder="min" min="1" value="25" />
+        <select class="cat-select" id="newTaskCategory">
+          <option value="work">💼 Work</option>
+          <option value="personal">🏠 Personal</option>
+          <option value="learning">📚 Learning</option>
+          <option value="exercise">💪 Exercise</option>
+        </select>
+        <button class="add-btn" onclick="addTask()">+ Add</button>
+      </div>
+      <div class="task-list" id="taskList">
+        <div class="empty-tasks">No tasks yet</div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="timer.js"></script>
+</body>
+</html>
