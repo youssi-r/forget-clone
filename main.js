@@ -2,8 +2,6 @@ const { app, BrowserWindow, ipcMain, Menu, dialog, screen } = require('electron'
 const path = require('path');
 
 let mainWindow;
-let settingsWindow = null;
-let currentTheme = 'yellow';
 let savedBounds = null;   // remembers position before mini mode
 const COLLAPSED_HEIGHT = 220;
 const EXPANDED_HEIGHT = 520;
@@ -34,10 +32,15 @@ function createWindow() {
 }
 
 // Handle window resize requests from renderer
-ipcMain.on('resize-window', (event, expanded) => {
+ipcMain.on('resize-window', (event, expanded, dims) => {
   if (mainWindow) {
-    const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
-    mainWindow.setSize(400, height, true);
+    if (dims) {
+      const height = expanded ? dims.expanded : dims.collapsed;
+      mainWindow.setSize(dims.width, height, true);
+    } else {
+      const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
+      mainWindow.setSize(400, height, true);
+    }
   }
 });
 
@@ -56,56 +59,44 @@ ipcMain.on('enter-mini-mode', () => {
 });
 
 // Full mode – restore to previous position & size
-ipcMain.on('exit-mini-mode', (event, expanded) => {
+ipcMain.on('exit-mini-mode', (event, expanded, dims) => {
   if (!mainWindow) return;
-  const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
+  const w = dims ? dims.width : 400;
+  const h = expanded
+    ? (dims ? dims.expanded : EXPANDED_HEIGHT)
+    : (dims ? dims.collapsed : COLLAPSED_HEIGHT);
   if (savedBounds) {
-    mainWindow.setBounds({ x: savedBounds.x, y: savedBounds.y, width: 400, height }, true);
+    mainWindow.setBounds({ x: savedBounds.x, y: savedBounds.y, width: w, height: h }, true);
     savedBounds = null;
   } else {
-    mainWindow.setSize(400, height, true);
+    mainWindow.setSize(w, h, true);
   }
 });
 
-// Open settings window
-function openSettings() {
-  if (settingsWindow) {
-    settingsWindow.focus();
-    return;
-  }
+// Set window opacity
+ipcMain.on('set-opacity', (event, opacity) => {
+  if (!mainWindow) return;
+  mainWindow.setOpacity(opacity);
+});
 
-  settingsWindow = new BrowserWindow({
-    width: 380,
-    height: 420,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    title: 'Settings',
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
-    }
+// Set window size preset
+ipcMain.on('set-window-size', (event, dims, expanded) => {
+  if (!mainWindow) return;
+  const height = expanded ? dims.expanded : dims.collapsed;
+  mainWindow.setSize(dims.width, height, true);
+});
+
+// Toggle always-on-top from renderer
+ipcMain.on('set-always-on-top', (event, enabled) => {
+  if (!mainWindow) return;
+  mainWindow.setAlwaysOnTop(enabled, enabled ? 'floating' : 'normal');
+});
+
+// Toggle launch on system startup
+ipcMain.on('set-launch-on-startup', (event, enabled) => {
+  app.setLoginItemSettings({
+    openAtLogin: enabled
   });
-
-  settingsWindow.loadFile('settings.html');
-
-  // Send the current theme once the window is ready
-  settingsWindow.webContents.on('did-finish-load', () => {
-    settingsWindow.webContents.send('current-theme', currentTheme);
-  });
-
-  settingsWindow.on('closed', () => {
-    settingsWindow = null;
-  });
-}
-
-// Handle theme changes from settings window
-ipcMain.on('theme-changed', (event, theme) => {
-  currentTheme = theme;
-  // Forward to the main timer window
-  if (mainWindow) {
-    mainWindow.webContents.send('apply-theme', theme);
-  }
 });
 
 // Handle right-click context menu
@@ -114,7 +105,9 @@ ipcMain.on('show-context-menu', (event) => {
     {
       label: '⚙️  Settings',
       click: () => {
-        openSettings();
+        if (mainWindow) {
+          mainWindow.webContents.send('toggle-settings');
+        }
       }
     },
     { type: 'separator' },

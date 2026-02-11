@@ -9,6 +9,120 @@ let tasks = [];
 let taskPanelOpen = false;
 let activeFilter = 'all';
 let miniMode = false;
+let settingsPanelOpen = false;
+
+// ─── Settings ────────────────────────────────────────────────
+
+const DEFAULT_SETTINGS = {
+  defaultDuration: 25,
+  autoStartNext: true,
+  alwaysOnTop: true,
+  launchOnStartup: false,
+  opacity: 100,
+  windowSize: 'medium',
+  fontSize: 'medium'
+};
+
+const WINDOW_SIZES = {
+  small:  { width: 320, collapsed: 200, expanded: 480 },
+  medium: { width: 400, collapsed: 220, expanded: 520 },
+  large:  { width: 480, collapsed: 250, expanded: 580 }
+};
+
+let settings = { ...DEFAULT_SETTINGS };
+
+function loadSettings() {
+  const saved = localStorage.getItem('focusTimerSettings');
+  if (saved) {
+    settings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+  }
+
+  // Apply to UI controls
+  const durSelect = document.getElementById('settingDuration');
+  if (durSelect) durSelect.value = String(settings.defaultDuration);
+
+  const autoStart = document.getElementById('settingAutoStart');
+  if (autoStart) autoStart.checked = settings.autoStartNext;
+
+  const aot = document.getElementById('settingAlwaysOnTop');
+  if (aot) aot.checked = settings.alwaysOnTop;
+
+  const startup = document.getElementById('settingLaunchStartup');
+  if (startup) startup.checked = settings.launchOnStartup;
+
+  const opacitySlider = document.getElementById('settingOpacity');
+  if (opacitySlider) {
+    opacitySlider.value = String(settings.opacity);
+    document.getElementById('opacityValue').textContent = settings.opacity + '%';
+  }
+
+  const winSize = document.getElementById('settingWindowSize');
+  if (winSize) winSize.value = settings.windowSize;
+
+  const fontSize = document.getElementById('settingFontSize');
+  if (fontSize) fontSize.value = settings.fontSize;
+
+  // Apply appearance settings
+  applyOpacity(settings.opacity);
+  applyFontSize(settings.fontSize);
+  applyWindowSize(settings.windowSize);
+
+  // Sync always-on-top with main process
+  ipcRenderer.send('set-always-on-top', settings.alwaysOnTop);
+}
+
+function saveSettings() {
+  localStorage.setItem('focusTimerSettings', JSON.stringify(settings));
+}
+
+function updateSetting(key, value) {
+  settings[key] = value;
+  saveSettings();
+
+  if (key === 'alwaysOnTop') {
+    ipcRenderer.send('set-always-on-top', value);
+  }
+
+  if (key === 'launchOnStartup') {
+    ipcRenderer.send('set-launch-on-startup', value);
+  }
+
+  // Update the default duration shown in the add-task form
+  if (key === 'defaultDuration') {
+    const durInput = document.getElementById('newTaskDuration');
+    if (durInput) durInput.value = String(value);
+  }
+
+  if (key === 'opacity') {
+    applyOpacity(value);
+  }
+
+  if (key === 'windowSize') {
+    applyWindowSize(value);
+  }
+
+  if (key === 'fontSize') {
+    applyFontSize(value);
+  }
+}
+
+function getDefaultDuration() {
+  return settings.defaultDuration || 25;
+}
+
+function applyOpacity(value) {
+  ipcRenderer.send('set-opacity', value / 100);
+}
+
+function applyFontSize(size) {
+  document.body.classList.remove('font-small', 'font-medium', 'font-large');
+  document.body.classList.add('font-' + (size || 'medium'));
+}
+
+function applyWindowSize(size) {
+  const dims = WINDOW_SIZES[size] || WINDOW_SIZES.medium;
+  ipcRenderer.send('set-window-size', dims, taskPanelOpen || settingsPanelOpen);
+}
 
 const CATEGORIES = {
   work: '💼',
@@ -95,6 +209,12 @@ function minimizeToMini() {
     document.getElementById('tasksBtn').textContent = 'Tasks';
   }
 
+  // Close settings panel if open
+  if (settingsPanelOpen) {
+    settingsPanelOpen = false;
+    document.getElementById('settingsPanel').classList.remove('visible');
+  }
+
   updateMiniInfo();
   ipcRenderer.send('enter-mini-mode');
 }
@@ -102,7 +222,8 @@ function minimizeToMini() {
 function expandFromMini() {
   miniMode = false;
   document.body.classList.remove('mini-mode');
-  ipcRenderer.send('exit-mini-mode', taskPanelOpen);
+  const dims = WINDOW_SIZES[settings.windowSize] || WINDOW_SIZES.medium;
+  ipcRenderer.send('exit-mini-mode', taskPanelOpen || settingsPanelOpen, dims);
 }
 
 // ─── Queue Indicator ────────────────────────────────────────
@@ -169,8 +290,9 @@ function resetTimer() {
     timeRemaining = currentTask.duration * 60;
     totalTime = currentTask.duration * 60;
   } else {
-    timeRemaining = 25 * 60;
-    totalTime = 25 * 60;
+    const dur = getDefaultDuration();
+    timeRemaining = dur * 60;
+    totalTime = dur * 60;
   }
   
   updateDisplay();
@@ -209,13 +331,14 @@ function quickAddTask() {
       div.textContent = name;
       div.onclick = quickAddTask;
 
+      const dur = getDefaultDuration();
       currentTask = {
         name,
-        duration: 25
+        duration: dur
       };
 
-      timeRemaining = 25 * 60;
-      totalTime = 25 * 60;
+      timeRemaining = dur * 60;
+      totalTime = dur * 60;
       updateDisplay();
       updateQueueIndicator();
       saveState();
@@ -266,6 +389,12 @@ function toggleTaskPanel() {
   const panel = document.getElementById('taskPanel');
   const btn = document.getElementById('tasksBtn');
 
+  // Close settings panel if opening tasks
+  if (taskPanelOpen && settingsPanelOpen) {
+    settingsPanelOpen = false;
+    document.getElementById('settingsPanel').classList.remove('visible');
+  }
+
   if (taskPanelOpen) {
     panel.classList.add('visible');
     btn.textContent = 'Hide';
@@ -274,7 +403,54 @@ function toggleTaskPanel() {
     btn.textContent = 'Tasks';
   }
 
-  ipcRenderer.send('resize-window', taskPanelOpen);
+  const dims = WINDOW_SIZES[settings.windowSize] || WINDOW_SIZES.medium;
+  ipcRenderer.send('resize-window', taskPanelOpen || settingsPanelOpen, dims);
+}
+
+function toggleSettingsPanel() {
+  settingsPanelOpen = !settingsPanelOpen;
+  const panel = document.getElementById('settingsPanel');
+
+  // Close task panel if opening settings
+  if (settingsPanelOpen && taskPanelOpen) {
+    taskPanelOpen = false;
+    document.getElementById('taskPanel').classList.remove('visible');
+    document.getElementById('tasksBtn').textContent = 'Tasks';
+  }
+
+  if (settingsPanelOpen) {
+    panel.classList.add('visible');
+    // Highlight the active theme chip
+    const currentTheme = localStorage.getItem('focusTimerTheme') || 'yellow';
+    document.querySelectorAll('.theme-chip').forEach(el => {
+      el.classList.toggle('active', el.dataset.theme === currentTheme);
+    });
+    // Sync all settings UI
+    document.getElementById('settingDuration').value = String(settings.defaultDuration);
+    document.getElementById('settingAutoStart').checked = settings.autoStartNext;
+    document.getElementById('settingAlwaysOnTop').checked = settings.alwaysOnTop;
+    document.getElementById('settingLaunchStartup').checked = settings.launchOnStartup;
+    document.getElementById('settingOpacity').value = String(settings.opacity);
+    document.getElementById('opacityValue').textContent = settings.opacity + '%';
+    document.getElementById('settingWindowSize').value = settings.windowSize;
+    document.getElementById('settingFontSize').value = settings.fontSize;
+  } else {
+    panel.classList.remove('visible');
+  }
+
+  const dims = WINDOW_SIZES[settings.windowSize] || WINDOW_SIZES.medium;
+  ipcRenderer.send('resize-window', taskPanelOpen || settingsPanelOpen, dims);
+}
+
+function selectThemeInline(theme) {
+  // Update chip highlights
+  document.querySelectorAll('.theme-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === theme);
+  });
+
+  // Apply and persist
+  applyTheme(theme);
+  localStorage.setItem('focusTimerTheme', theme);
 }
 
 function addTask() {
@@ -283,7 +459,7 @@ function addTask() {
   const categoryInput = document.getElementById('newTaskCategory');
 
   const name = nameInput.value.trim();
-  const duration = parseInt(durationInput.value) || 25;
+  const duration = parseInt(durationInput.value) || getDefaultDuration();
   const category = categoryInput.value || 'work';
 
   if (!name) {
@@ -651,8 +827,10 @@ function advanceQueue() {
   saveState();
   renderTaskList();
 
-  // Auto-start the next task
-  toggleTimer();
+  // Auto-start the next task (if setting enabled)
+  if (settings.autoStartNext) {
+    toggleTimer();
+  }
 }
 
 // ─── Theme ──────────────────────────────────────────────────
@@ -671,14 +849,24 @@ function loadTheme() {
   return theme;
 }
 
-// Listen for theme changes from main process (settings window)
+// Listen for theme changes from main process (settings window - legacy)
 ipcRenderer.on('apply-theme', (event, theme) => {
   applyTheme(theme);
   localStorage.setItem('focusTimerTheme', theme);
 });
 
+// Listen for settings toggle from context menu
+ipcRenderer.on('toggle-settings', () => {
+  // If in mini mode, expand first
+  if (miniMode) {
+    expandFromMini();
+  }
+  toggleSettingsPanel();
+});
+
 // Initialize on load
 loadTheme();
+loadSettings();
 loadState();
 updateDisplay();
 
@@ -696,6 +884,13 @@ document.getElementById('newTaskName').addEventListener('keydown', (e) => {
 });
 document.getElementById('newTaskDuration').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') addTask();
+});
+
+// Double-click to toggle settings
+document.querySelector('.container').addEventListener('dblclick', (e) => {
+  // Don't trigger on inputs, buttons, or task panel elements
+  if (e.target.closest('input, button, select, .task-panel, .settings-panel, .mini-view')) return;
+  toggleSettingsPanel();
 });
 
 // Right-click context menu

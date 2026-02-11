@@ -584,6 +584,256 @@
     .cat-badge.learning { background: rgba(155, 89, 182, 0.3); color: var(--text); }
     .cat-badge.exercise { background: rgba(46, 204, 113, 0.3); color: var(--text); }
 
+    /* ─── Settings Panel (inline) ─────────────────────── */
+    .settings-panel {
+      -webkit-app-region: no-drag;
+      margin-top: 12px;
+      display: none;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .settings-panel.visible {
+      display: block;
+    }
+
+    .settings-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .settings-panel::-webkit-scrollbar-track {
+      background: transparent;
+      margin-right: -2px;
+    }
+
+    .settings-panel::-webkit-scrollbar-thumb {
+      background: transparent;
+      border-radius: 3px;
+      transition: background 0.3s;
+    }
+
+    .settings-panel:hover::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .settings-panel {
+      padding-right: 6px;
+    }
+
+    .settings-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .theme-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .theme-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.15s;
+      -webkit-app-region: no-drag;
+    }
+
+    .theme-chip:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .theme-chip.active {
+      background: rgba(255, 255, 255, 0.4);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .theme-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .theme-dot.yellow  { background: linear-gradient(135deg, #FFC837, #FFB800); }
+    .theme-dot.blue    { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+    .theme-dot.green   { background: linear-gradient(135deg, #00b894, #00cec9); }
+    .theme-dot.purple  { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+    .theme-dot.dark    { background: linear-gradient(135deg, #2d3436, #1a1a2e); }
+
+    /* Settings rows */
+    .settings-section {
+      margin-top: 12px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+    }
+
+    .setting-row + .setting-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .setting-row-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Dropdown in settings */
+    .settings-select {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      transition: all 0.15s;
+    }
+
+    .settings-select:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .settings-select:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.35);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .settings-select option {
+      background: #fff;
+      color: #1a1a1a;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      transition: all 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      bottom: 2px;
+      background: var(--text);
+      border-radius: 50%;
+      transition: all 0.2s;
+      opacity: 0.5;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+      opacity: 1;
+    }
+
+    /* Range slider */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .settings-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      border: none;
+      padding: 0;
+    }
+
+    .settings-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text);
+      cursor: pointer;
+      border: none;
+    }
+
+    .slider-value {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* Font size presets */
+    body.font-small { font-size: 13px; }
+    body.font-medium { font-size: 16px; }
+    body.font-large { font-size: 19px; }
+
+    body.font-small .task-name { font-size: 15px; }
+    body.font-medium .task-name { font-size: 18px; }
+    body.font-large .task-name { font-size: 21px; }
+
+    body.font-small .time-display { font-size: 28px; }
+    body.font-medium .time-display { font-size: 32px; }
+    body.font-large .time-display { font-size: 38px; }
+
+    body.font-small button { font-size: 12px; }
+    body.font-medium button { font-size: 14px; }
+    body.font-large button { font-size: 16px; }
+
+    body.font-small .mini-time { font-size: 16px; }
+    body.font-large .mini-time { font-size: 20px; }
+
     /* ─── Mini Mode ────────────────────────────────────── */
     .full-view {
       display: block;
@@ -693,6 +943,99 @@
         <button id="startBtn" onclick="toggleTimer()">Start</button>
         <button onclick="resetTimer()">Reset</button>
         <button id="tasksBtn" onclick="toggleTaskPanel()">Tasks</button>
+      </div>
+
+      <div class="settings-panel" id="settingsPanel">
+        <div class="panel-divider"></div>
+
+        <div class="settings-label">Appearance</div>
+        <div class="theme-row" id="themeRow">
+          <div class="theme-chip active" data-theme="yellow" onclick="selectThemeInline('yellow')">
+            <span class="theme-dot yellow"></span> ☀️ Yellow
+          </div>
+          <div class="theme-chip" data-theme="blue" onclick="selectThemeInline('blue')">
+            <span class="theme-dot blue"></span> 🌊 Blue
+          </div>
+          <div class="theme-chip" data-theme="green" onclick="selectThemeInline('green')">
+            <span class="theme-dot green"></span> 🌿 Green
+          </div>
+          <div class="theme-chip" data-theme="purple" onclick="selectThemeInline('purple')">
+            <span class="theme-dot purple"></span> 🔮 Purple
+          </div>
+          <div class="theme-chip" data-theme="dark" onclick="selectThemeInline('dark')">
+            <span class="theme-dot dark"></span> 🌙 Dark
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-top: 8px;">
+          <div class="setting-row">
+            <span class="setting-row-label">Opacity</span>
+            <div class="slider-row">
+              <input type="range" class="settings-range" id="settingOpacity" min="50" max="100" value="100"
+                oninput="updateSetting('opacity', parseInt(this.value)); document.getElementById('opacityValue').textContent = this.value + '%'">
+              <span class="slider-value" id="opacityValue">100%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Window size</span>
+            <select class="settings-select" id="settingWindowSize" onchange="updateSetting('windowSize', this.value)">
+              <option value="small">Small</option>
+              <option value="medium" selected>Medium</option>
+              <option value="large">Large</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Font size</span>
+            <select class="settings-select" id="settingFontSize" onchange="updateSetting('fontSize', this.value)">
+              <option value="small">Small</option>
+              <option value="medium" selected>Medium</option>
+              <option value="large">Large</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-label">General</div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Default duration</span>
+            <select class="settings-select" id="settingDuration" onchange="updateSetting('defaultDuration', parseInt(this.value))">
+              <option value="5">5 min</option>
+              <option value="10">10 min</option>
+              <option value="15">15 min</option>
+              <option value="25" selected>25 min</option>
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Auto-start next task</span>
+            <label class="toggle">
+              <input type="checkbox" id="settingAutoStart" onchange="updateSetting('autoStartNext', this.checked)" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Always on top</span>
+            <label class="toggle">
+              <input type="checkbox" id="settingAlwaysOnTop" onchange="updateSetting('alwaysOnTop', this.checked)" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-row-label">Launch on startup</span>
+            <label class="toggle">
+              <input type="checkbox" id="settingLaunchStartup" onchange="updateSetting('launchOnStartup', this.checked)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
       </div>
 
       <div class="task-panel" id="taskPanel">
